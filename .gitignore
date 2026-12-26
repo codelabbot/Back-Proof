@@ -9,6 +9,8 @@ web/.env*
 web/node_modules/
 web/.next/
 web/out/
+web/next-env.d.ts
+web/*.tsbuildinfo
 
 # Raw / cached API data (keep out of git; refresh or delete within 30 days)
 data/raw/

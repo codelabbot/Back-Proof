@@ -12,27 +12,27 @@ EnCode 'Spend It Right' hackathon. Per project Rule 7, log every **model**, **li
 ## Libraries
 | Library | Purpose | Version | Date Added | Notes |
 | --- | --- | --- | --- | --- |
-| pandas | Data manipulation and analysis | 3.1.1 (installed; unpinned in `requirements.txt`) | 2026-12-26 | Listed in `requirements.txt` |
-| numpy | Numerical arrays, quantiles, and creator cluster bootstrap | 2.5.4 (installed; unpinned in `requirements.txt`) | 2026-12-26 | Added for `src/baselines.py` |
-| scikit-learn | PCA fitted on training embeddings only (`src/intel.py`) | 1.9.1 (installed; unpinned in `requirements.txt`) | 2026-12-26 | Added for `src/intel.py` |
-| LightGBM | Gradient boosting prediction model | TBD (not yet installed) | 2026-12-26 | Listed in `requirements.txt` |
-| sentence-transformers | Text embeddings for campaign/creator matching | TBD (not yet installed) | 2026-12-26 | Listed in `requirements.txt` |
-| OR-Tools | Budget allocation optimization | TBD (unpinned) | 2026-12-26 | Listed in `requirements.txt` |
+| pandas | Data manipulation and analysis | 3.1.2 (pinned in `requirements.txt`) | 2026-12-26 | Verified in `.venv` |
+| numpy | Numerical arrays, quantiles, and creator cluster bootstrap | 2.5.5 (pinned in `requirements.txt`) | 2026-12-26 | Verified in `.venv` |
+| scikit-learn | PCA fitted on training embeddings only (`src/intel.py`) & publish-prob models | 1.10.0 (pinned in `requirements.txt`) | 2026-12-26 | Verified in `.venv` |
+| LightGBM | Gradient boosting quantile & lambdarank models | 4.7.0 (pinned in `requirements.txt`) | 2026-12-26 | Verified import in `.venv` |
+| sentence-transformers | Multilingual title & brief embeddings | 6.3.0 (pinned in `requirements.txt`) | 2026-12-26 | Verified import in `.venv` |
+| OR-Tools | CP-SAT budget allocation optimizer | 9.15.6755 (pinned in `requirements.txt`) | 2026-12-26 | Verified import in `.venv` |
 | Streamlit | _Removed — replaced by Next.js + FastAPI stack per user instruction_ | 1.67.0 (removed) | 2026-12-26 | No Streamlit allowed |
 | Altair | _Removed — replaced by Recharts in Next.js web app_ | 6.3.0 (removed) | 2026-12-26 | Removed with Streamlit UI |
-| FastAPI | Backend REST API (`api/`) | TBD (not yet installed) | 2026-12-26 | Added to `requirements.txt` |
-| Uvicorn | ASGI server for FastAPI | 0.54.0 (installed; unpinned in `requirements.txt`) | 2026-12-26 | Added to `requirements.txt` |
-| Pydantic | Request/response schemas for FastAPI | TBD (not yet installed) | 2026-12-26 | Added to `requirements.txt` |
-| httpx | FastAPI test client / async HTTP | 0.28.1 (installed; unpinned in `requirements.txt`) | 2026-12-26 | Added to `requirements.txt` |
-| Next.js | Web frontend framework (`web/`) | TBD (not yet scaffolded) | 2026-12-26 | Node v24.18.0 / npm 11.16.0 available |
-| TypeScript | Web frontend language (`web/`) | TBD (not yet scaffolded) | 2026-12-26 | Replaces Streamlit UI |
-| Tailwind CSS | Utility-first CSS framework (`web/`) | TBD (not yet scaffolded) | 2026-12-26 | Replaces Streamlit theming |
-| shadcn/ui | UI component library (`web/`) | TBD (not yet scaffolded) | 2026-12-26 | Replaces Streamlit widgets |
-| Recharts | Charting library (`web/`) | TBD (not yet scaffolded) | 2026-12-26 | Replaces Altair charts |
-| pytest | Automated test suite | TBD (unpinned) | 2026-12-26 | Listed in `requirements.txt` |
-| PyYAML | Reading `config.yaml` | 6.0.3 (installed; unpinned in `requirements.txt`) | 2026-12-26 | Supports Rule 3 |
-| python-dotenv | Loading secrets from `.env` | TBD (not yet installed) | 2026-12-26 | Supports Rule 4 |
-| requests | Official YouTube Data API v3 REST calls in `src/collect.py` | 2.34.2 (installed; unpinned in `requirements.txt`) | 2026-12-26 | Added for `src/collect.py` |
+| FastAPI | Backend REST API (`api/`) | 0.168.5 (pinned in `requirements.txt`) | 2026-12-26 | Verified in `.venv` |
+| Uvicorn | ASGI server for FastAPI | 0.58.0 (pinned in `requirements.txt`) | 2026-12-26 | Verified in `.venv` |
+| Pydantic | Request/response schemas for FastAPI | 2.14.4 (pinned in `requirements.txt`) | 2026-12-26 | Verified in `.venv` |
+| httpx | FastAPI test client / async HTTP | 0.29.0 (pinned in `requirements.txt`) | 2026-12-26 | Verified in `.venv` |
+| Next.js | Web frontend framework (`web/`) | 15.5.31 (locked in `web/package-lock.json`) | 2026-12-26 | Build & typecheck passed |
+| TypeScript | Web frontend language (`web/`) | 5.x (locked in `web/package-lock.json`) | 2026-12-26 | `tsc --noEmit` passed |
+| Tailwind CSS | Utility-first CSS framework (`web/`) | 3.4.x (locked in `web/package-lock.json`) | 2026-12-26 | Locked in `web/package-lock.json` |
+| shadcn/ui | UI component library pattern (`web/`) | local components | 2026-12-26 | `button.tsx`, `card.tsx`, `badge.tsx` |
+| Recharts | Charting library (`web/`) | 2.15.4 (locked in `web/package-lock.json`) | 2026-12-26 | Locked in `web/package-lock.json` |
+| pytest | Automated test suite (`-m "not final"`) | 9.2.0 (pinned in `requirements.txt`) | 2026-12-26 | Verified in `.venv` |
+| PyYAML | Reading `config.yaml` | 6.0.5 (pinned in `requirements.txt`) | 2026-12-26 | Supports Rule 3 |
+| python-dotenv | Loading secrets from server-side `.env` | 1.2.5 (pinned in `requirements.txt`) | 2026-12-26 | Supports Rule 4 |
+| requests | Official YouTube Data API v3 REST calls in `src/collect.py` | 2.34.2 (pinned in `requirements.txt`) | 2026-12-26 | Verified in `.venv` |
 
 ## Datasets
 | Dataset | Source | Date Range / Cutoff | Date Added | Notes |

@@ -1,4 +1,4 @@
-name: CI (Non-Final Tests)
+name: CI (Non-Final Tests & Web Build)
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  test:
+  python-tests:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -17,16 +17,43 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+          cache: pip
 
-      - name: Install core test dependencies
+      - name: Install full pinned requirements
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pandas numpy scikit-learn PyYAML requests uvicorn httpx
+          python -m pip install -r requirements.txt
 
-      - name: Run non-final unit test suite (Rule 6)
-        run: python -m unittest discover -s tests -v
+      - name: Verify real ML and optimization imports
+        run: |
+          python -c "import lightgbm, ortools, sentence_transformers, fastapi, pandas; print('OK')"
+
+      - name: Run non-final pytest suite (Rule 6)
+        run: pytest -m "not final" -v
 
       - name: Verify non-final report builders
         run: |
           python -m src.reproduce
           python -m src.report_builder
+
+  web-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        run: npm --prefix web ci
+
+      - name: Typecheck Next.js frontend
+        run: npm --prefix web run typecheck
+
+      - name: Build Next.js frontend
+        run: npm --prefix web run build
