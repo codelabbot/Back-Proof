@@ -1,0 +1,23 @@
+# Secrets (Rule 4)
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Raw / cached API data (keep out of git; refresh or delete within 30 days)
+data/raw/
+data/youtube_videos.csv
+data/youtube_videos.parquet
+data/youtube_state.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+*.egg-info/
+dist/
+build/

@@ -1,0 +1,199 @@
+# BackProof configuration (Rule 3: fixed random seed and all dates live here)
+
+project:
+  name: BackProof
+  hackathon: "EnCode 'Spend It Right'"
+
+random_seed: 42
+
+budget:
+  currency: INR
+  default_inr: 1000000  # Rs 10,00,000
+
+# Set all dates explicitly in ISO 8601 (YYYY-MM-DD) before running pipelines.
+# Rule 1: Never use information dated after prediction_date.
+dates:
+  prediction_date: null
+  train_start_date: null
+  train_end_date: null
+  validation_start_date: null
+  validation_end_date: null
+  final_test_start_date: null
+  final_test_end_date: null
+
+paths:
+  data_dir: data
+  reports_dir: reports
+
+youtube_collection:
+  seed_channels_path: data/seed_channels.csv
+  raw_cache_dir: data/raw/youtube_cache
+  state_path: data/raw/youtube_state.json
+  output_csv: data/raw/youtube_videos.csv
+  report_json: reports/collection_summary.json
+  api_base_url: https://www.googleapis.com/youtube/v3
+  batch_size: 50
+  max_cache_age_days: 30
+  timeout_seconds: 30
+  max_quota_per_run: null
+  shorts_strict_max_seconds: 60
+  shorts_extended_max_seconds: 180
+  min_posts_threshold: 40
+  min_span_days: 365
+
+split:
+  target_column: views
+  collection_date: null
+  end_date_offset_days: 30
+  tuning_weeks: 8
+  final_test_weeks: 8
+  unseen_creator_fraction: 0.10
+  history_min_lag_days: 7
+  usual_window_posts: 10
+  metadata_path: reports/split_metadata.json
+  forbidden_features:
+    - channel_subscriber_count
+    - subscriber_count
+    - subscribers
+    - subs
+
+baselines:
+  lower_quantile: 0.10
+  upper_quantile: 0.90
+  bootstrap_iterations: 1000
+  bootstrap_ci_level: 0.95
+  output_json: reports/baselines_tuning.json
+
+intel:
+  quantiles: [0.10, 0.25, 0.50, 0.75, 0.90]
+  embedding_model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+  pca_components: 16
+  history_recent_window: 10
+  conformal_alpha: 0.20
+  conformal_calibration_fraction: 0.50
+  conformal_target_coverage_low: 0.75
+  conformal_target_coverage_high: 0.85
+  cold_start_history_posts: 3
+  lgbm_params:
+    n_estimators: 200
+    learning_rate: 0.05
+    num_leaves: 31
+    min_child_samples: 20
+    subsample: 0.8
+    colsample_bytree: 0.8
+    verbose: -1
+  output_json: reports/intel_tuning.json
+
+llm_baseline:
+  model_name: null  # Set explicitly (e.g., via config or LLM_MODEL env var) before live run
+  api_base_url: null  # OpenAI-compatible chat/completions endpoint URL
+  timeout_seconds: 60
+  temperature: 0.0
+  tuning_sample_size: 200
+  final_test_seen_sample_size: 100
+  final_test_unseen_sample_size: 100
+  history_results_count: 10
+  output_tuning_json: reports/llm_baseline_tuning.json
+  output_final_json: reports/llm_baseline_final.json
+
+trend:
+  min_topics: 50
+  max_topics: 100
+  min_posts_prev_8w: 10
+  lookback_weeks: 8
+  horizon_weeks: 4
+  smoothing_k: 5
+  top_k: 10
+  fastest_fraction: 0.20
+  backtest_step_days: 7
+  random_draws: 1000
+  frozen_topics_path: reports/frozen_topics.json
+  output_json: reports/trend_backtest_tuning.json
+  lgbm_params:
+    n_estimators: 100
+    learning_rate: 0.05
+    num_leaves: 15
+    min_child_samples: 10
+    verbose: -1
+
+auditor:
+  spike_window_days: 14
+  spike_min_posts_in_window: 2
+  spike_multiplier: 5.0
+  drift_recent_posts: 5
+  usual_window_posts: 10
+  sample_creators: 50
+  n_spike_altered: 3
+  n_gap_altered: 3
+  n_drift_altered: 4
+  flag_top_n: 10
+  dev_draws: 10
+  eval_draws: 20
+  spike_floor: 1.5
+  spike_scale: 2.0
+  gap_floor: 2.0
+  gap_scale: 3.0
+  drift_floor: 0.25
+  drift_scale: 0.35
+  weight_spike: 1.0
+  weight_gap: 1.0
+  weight_drift: 1.0
+  output_json: reports/auditor_eval.json
+
+planner:
+  brief_fit_min_similarity: 0.25
+  min_posts_prev_28d: 3
+  horizon_days: 28
+  max_posts_per_creator: 3
+  min_creators: 4
+  max_mega_creators_1m_plus: 2
+  max_budget_share_per_creator: 0.35
+  price_bands_inr:
+    - max_followers_exclusive: 10000
+      price_inr: 5000
+      label: "<10k"
+    - max_followers_exclusive: 50000
+      price_inr: 12000
+      label: "10k-49,999"
+    - max_followers_exclusive: 250000
+      price_inr: 40000
+      label: "50k-249,999"
+    - max_followers_exclusive: 1000000
+      price_inr: 120000
+      label: "250k-999,999"
+    - max_followers_exclusive: null
+      price_inr: 300000
+      label: "1M+"
+  profiles:
+    Cautious:
+      risk_lambda: 0.65
+      trend_weight: 0.10
+      auditor_weight: 0.60
+    Balanced:
+      risk_lambda: 0.35
+      trend_weight: 0.25
+      auditor_weight: 0.35
+    Bold:
+      risk_lambda: 0.10
+      trend_weight: 0.50
+      auditor_weight: 0.15
+
+backtest:
+  n_weekly_starts: 5
+  step_days: 7
+  horizon_days: 28
+  altered_fraction: 0.20
+  profile: Balanced
+  output_json: reports/backtest_tuning.json
+
+copilot:
+  cost_per_1k_input_tokens_usd: null   # Set explicitly when using a paid LLM; null = not computed
+  cost_per_1k_output_tokens_usd: null  # Set explicitly when using a paid LLM; null = not computed
+  usage_log_jsonl: reports/llm_usage_log.jsonl
+  approvals_log_jsonl: reports/approved_plans.jsonl
+
+reproduce:
+  models_dir: models
+  status_json: reports/reproduce_status.json
+
+

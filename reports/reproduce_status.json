@@ -1,0 +1,56 @@
+{
+  "generated_at_utc": "2026-12-26T17:15:59.023030+00:00",
+  "random_seed": 42,
+  "final_test_executed": false,
+  "steps": {
+    "final_test": {
+      "status": "skipped_protected",
+      "reason": "Rule 6: reproduce never executes the final test."
+    },
+    "saved_models": {
+      "status": "missing",
+      "models_dir": "models",
+      "files": []
+    },
+    "split_metadata": {
+      "status": "skipped_missing_input",
+      "missing": "data/raw/youtube_videos.csv"
+    },
+    "baselines_tuning": {
+      "status": "skipped_missing_input",
+      "missing": "data/raw/youtube_videos.csv"
+    },
+    "intel_tuning": {
+      "status": "missing",
+      "path": "reports/intel_tuning.json"
+    },
+    "llm_baseline_tuning": {
+      "status": "missing",
+      "path": "reports/llm_baseline_tuning.json"
+    },
+    "frozen_topics": {
+      "status": "missing",
+      "path": "reports/frozen_topics.json"
+    },
+    "trend_backtest_tuning": {
+      "status": "missing",
+      "path": "reports/trend_backtest_tuning.json"
+    },
+    "auditor_eval": {
+      "status": "missing",
+      "path": "reports/auditor_eval.json"
+    },
+    "backtest_tuning": {
+      "status": "missing",
+      "path": "reports/backtest_tuning.json"
+    },
+    "data_note": {
+      "status": "rebuilt",
+      "path": "reports/data_note.md"
+    },
+    "day7_summary": {
+      "status": "rebuilt",
+      "path": "reports/day7_summary.md"
+    }
+  }
+}

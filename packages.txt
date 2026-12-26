@@ -1,0 +1,2 @@
+# System library required by LightGBM on Debian/Streamlit Community Cloud
+libgomp1

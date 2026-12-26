@@ -1,0 +1,65 @@
+{
+  "generated_at_utc": "2026-12-26T17:19:19.252228+00:00",
+  "artifacts": {
+    "collection_summary": {
+      "path": "reports/collection_summary.json",
+      "present": false,
+      "size_bytes": 0
+    },
+    "split_metadata": {
+      "path": "reports/split_metadata.json",
+      "present": false,
+      "size_bytes": 0
+    },
+    "baselines_tuning": {
+      "path": "reports/baselines_tuning.json",
+      "present": false,
+      "size_bytes": 0
+    },
+    "intel_tuning": {
+      "path": "reports/intel_tuning.json",
+      "present": false,
+      "size_bytes": 0
+    },
+    "llm_baseline_tuning": {
+      "path": "reports/llm_baseline_tuning.json",
+      "present": false,
+      "size_bytes": 0
+    },
+    "llm_baseline_final": {
+      "path": "reports/llm_baseline_final.json",
+      "present": false,
+      "size_bytes": 0
+    },
+    "frozen_topics": {
+      "path": "reports/frozen_topics.json",
+      "present": false,
+      "size_bytes": 0
+    },
+    "trend_backtest_tuning": {
+      "path": "reports/trend_backtest_tuning.json",
+      "present": false,
+      "size_bytes": 0
+    },
+    "auditor_eval": {
+      "path": "reports/auditor_eval.json",
+      "present": false,
+      "size_bytes": 0
+    },
+    "backtest_tuning": {
+      "path": "reports/backtest_tuning.json",
+      "present": false,
+      "size_bytes": 0
+    },
+    "llm_usage_log": {
+      "path": "reports/llm_usage_log.jsonl",
+      "present": false,
+      "size_bytes": 0
+    },
+    "approved_plans": {
+      "path": "reports/approved_plans.jsonl",
+      "present": false,
+      "size_bytes": 0
+    }
+  }
+}

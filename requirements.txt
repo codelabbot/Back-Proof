@@ -1,0 +1,15 @@
+# Core stack for BackProof
+# Pin exact versions after installing in your environment (e.g., pip freeze).
+pandas
+numpy
+scikit-learn
+lightgbm
+sentence-transformers
+ortools
+streamlit
+pytest
+
+# Config, HTTP, and secrets (Rules 3 and 4)
+PyYAML
+python-dotenv
+requests
