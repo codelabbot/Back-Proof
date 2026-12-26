@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "backproof"
+version = "0.1.0"
+description = "Creator spending planner with leak-free forecasting, trend ranking, trust auditing, OR-Tools optimization, and placeholder-guarded LLM explanations."
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*", "app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-m 'not final'"
+markers = [
+    "final: protected final-evaluation tests (Rule 6 — never run unless explicitly requested)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
