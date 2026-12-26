@@ -11,10 +11,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertCircle, CheckCircle2, Download, Play, Upload } from "lucide-react";
+import { AlertCircle, CheckCircle2, Download, Play, Save, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/components/auth-provider";
 import { usePlanner } from "@/components/planner-provider";
 import { api } from "@/lib/api";
 import { cn, formatINR, formatNum } from "@/lib/utils";
@@ -43,9 +44,41 @@ export default function PlannerPage() {
     setDisagreementText,
   } = usePlanner();
 
+  const { token } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"rejected" | "sensitivity">("rejected");
+
+  async function handleSaveToWorkspace() {
+    if (!token) {
+      setError("Please sign in on the Login page to save your brief and plan.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setSaveNotice(null);
+    try {
+      const title = briefText.trim()
+        ? briefText.trim().slice(0, 48)
+        : `${profile} plan — ${formatINR(budget)}`;
+      const res = await api.savePlan(token, {
+        title,
+        brief_text: briefText,
+        parsed_brief: parsedBrief,
+        budget_inr: budget,
+        profile,
+        candidates,
+        plan,
+        approved_at_utc: approvedAt,
+      });
+      setSaveNotice(`Saved "${res.saved.title}" to your workspace.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save plan.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function runOptimize(nextCands = candidates, nextBudget = budget, nextProfile = profile) {
     if (!nextCands.length) {
@@ -171,7 +204,7 @@ export default function PlannerPage() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="flex items-start gap-2 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -198,12 +231,18 @@ export default function PlannerPage() {
               className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
             />
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Button onClick={handleBuildPlan} disabled={busy}>
-                <Play className="h-4 w-4" />
-                {busy ? "Running planner..." : "Parse brief & build plan"}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button onClick={handleBuildPlan} disabled={busy}>
+                  <Play className="h-4 w-4" />
+                  {busy ? "Running planner..." : "Parse brief & build plan"}
+                </Button>
+                <Button variant="outline" onClick={handleSaveToWorkspace} disabled={busy}>
+                  <Save className="h-4 w-4" />
+                  Save plan
+                </Button>
+              </div>
               <span className="text-xs text-muted-foreground">
-                {approvedAt ? `Approved at ${approvedAt}` : "Pending approval — Rs 0 spent until you approve."}
+                {saveNotice ?? (approvedAt ? `Approved at ${approvedAt}` : "Pending approval — Rs 0 spent until you approve.")}
               </span>
             </div>
             {parsedBrief && (
@@ -262,15 +301,15 @@ export default function PlannerPage() {
 
       {/* Honest empty state */}
       {!candidates.length && (
-        <Card className="border-amber-200 bg-amber-50/70">
-          <CardContent className="flex items-start gap-3 py-5 text-sm text-amber-900">
+        <Card className="border-amber-300 bg-amber-50/70 dark:border-amber-500/30 dark:bg-amber-500/10">
+          <CardContent className="flex items-start gap-3 py-5 text-sm text-amber-900 dark:text-amber-200">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
             <div>
               <p className="font-semibold">No candidate creator pool loaded</p>
               <p className="mt-1 text-xs">
-                Collect real data via <code className="rounded bg-amber-100 px-1">python scripts/download_data.py</code>{" "}
-                (requires <code className="rounded bg-amber-100 px-1">data/seed_channels.csv</code> and server-side{" "}
-                <code className="rounded bg-amber-100 px-1">YOUTUBE_API_KEY</code>) or upload a candidate JSON array above.
+                Collect real data via <code className="rounded bg-amber-100 px-1 dark:bg-amber-500/20">python scripts/download_data.py</code>{" "}
+                (requires <code className="rounded bg-amber-100 px-1 dark:bg-amber-500/20">data/seed_channels.csv</code> and server-side{" "}
+                <code className="rounded bg-amber-100 px-1 dark:bg-amber-500/20">YOUTUBE_API_KEY</code>) or upload a candidate JSON array above.
                 No synthetic creators are fabricated.
               </p>
             </div>
@@ -340,10 +379,17 @@ export default function PlannerPage() {
               <CardContent className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={rangeData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="creator" fontSize={12} />
-                    <YAxis fontSize={12} />
-                    <Tooltip />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="creator" fontSize={12} stroke="hsl(var(--muted-foreground))" />
+                    <YAxis fontSize={12} stroke="hsl(var(--muted-foreground))" />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--card))",
+                        borderColor: "hsl(var(--border))",
+                        color: "hsl(var(--foreground))",
+                        borderRadius: "8px",
+                      }}
+                    />
                     <Legend />
                     <Bar dataKey="Low views" fill="#94a3b8" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="Expected views" fill="#1d4ed8" radius={[4, 4, 0, 0]} />
@@ -360,10 +406,17 @@ export default function PlannerPage() {
               <CardContent className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={decompData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="creator" fontSize={12} />
-                    <YAxis fontSize={12} />
-                    <Tooltip />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="creator" fontSize={12} stroke="hsl(var(--muted-foreground))" />
+                    <YAxis fontSize={12} stroke="hsl(var(--muted-foreground))" />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--card))",
+                        borderColor: "hsl(var(--border))",
+                        color: "hsl(var(--foreground))",
+                        borderRadius: "8px",
+                      }}
+                    />
                     <Legend />
                     <Bar dataKey="Base value" fill="#1d4ed8" />
                     <Bar dataKey="Trend boost" fill="#059669" />

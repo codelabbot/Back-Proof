@@ -31,3 +31,25 @@ class ChatRequest(BaseModel):
 
 class ApprovePlanRequest(BaseModel):
     plan: dict[str, Any]
+
+
+class RegisterRequest(BaseModel):
+    email: str = Field(..., min_length=5)
+    password: str = Field(..., min_length=8)
+    name: str = Field(default="")
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., min_length=5)
+    password: str = Field(..., min_length=1)
+
+
+class SavePlanRequest(BaseModel):
+    title: str = Field(default="")
+    brief_text: str = Field(default="")
+    parsed_brief: dict[str, Any] | None = None
+    budget_inr: int = Field(..., gt=0)
+    profile: str = Field(default="Balanced")
+    candidates: list[dict[str, Any]] = Field(default_factory=list)
+    plan: dict[str, Any] | None = None
+    approved_at_utc: str | None = None

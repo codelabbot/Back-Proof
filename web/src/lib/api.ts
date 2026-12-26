@@ -1,10 +1,13 @@
 import type {
   ArtifactsResponse,
+  AuthUser,
   CandidateCreator,
   ParsedBrief,
   PlanResponse,
   ReportResponse,
   RiskProfile,
+  SavedPlanDetail,
+  SavedPlanSummary,
   UsageLogEntry,
 } from "@/types/backproof";
 
@@ -91,4 +94,54 @@ export const api = {
       total_cost_usd: number | null;
       entries: UsageLogEntry[];
     }>("/usage"),
+  register: (email: string, password: string, name: string) =>
+    request<{ token: string; expires_at_utc: string; user: AuthUser }>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ email, password, name }),
+    }),
+  login: (email: string, password: string) =>
+    request<{ token: string; expires_at_utc: string; user: AuthUser }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  logout: (token: string) =>
+    request<{ logged_out: boolean }>("/auth/logout", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  me: (token: string) =>
+    request<{ user: AuthUser }>("/auth/me", {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  listSavedPlans: (token: string) =>
+    request<{ plans: SavedPlanSummary[] }>("/workspace/plans", {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  savePlan: (
+    token: string,
+    payload: {
+      title: string;
+      brief_text: string;
+      parsed_brief: ParsedBrief | null;
+      budget_inr: number;
+      profile: RiskProfile;
+      candidates: CandidateCreator[];
+      plan: PlanResponse | null;
+      approved_at_utc: string | null;
+    }
+  ) =>
+    request<{ saved: SavedPlanDetail }>("/workspace/plans", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify(payload),
+    }),
+  getSavedPlan: (token: string, id: number) =>
+    request<{ saved: SavedPlanDetail }>(`/workspace/plans/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  deleteSavedPlan: (token: string, id: number) =>
+    request<{ deleted: boolean; id: number }>(`/workspace/plans/${id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    }),
 };

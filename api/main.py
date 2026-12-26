@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.schemas import (
@@ -13,7 +13,10 @@ from api.schemas import (
     BriefParseRequest,
     ChatRequest,
     ExplainDisagreementsRequest,
+    LoginRequest,
     PlanRequest,
+    RegisterRequest,
+    SavePlanRequest,
 )
 from api.service import (
     approve_plan_action,
@@ -27,6 +30,16 @@ from api.service import (
     get_usage_logs,
     parse_brief_action,
     run_reproduce_action,
+)
+from api.store import (
+    delete_user_plan,
+    get_user_by_token,
+    get_user_plan,
+    list_user_plans,
+    login_user,
+    logout_token,
+    register_user,
+    save_user_plan,
 )
 from src.copilot import NumberGuardError
 
@@ -138,3 +151,90 @@ def approve(req: ApprovePlanRequest) -> dict[str, Any]:
 @app.get("/usage")
 def usage() -> dict[str, Any]:
     return get_usage_logs()
+
+
+def _extract_bearer(authorization: str | None) -> str | None:
+    if not authorization:
+        return None
+    parts = authorization.strip().split(" ", 1)
+    if len(parts) == 2 and parts[0].lower() == "bearer":
+        return parts[1].strip()
+    return None
+
+
+def _require_user(authorization: str | None) -> dict[str, Any]:
+    user = get_user_by_token(_extract_bearer(authorization))
+    if user is None:
+        raise HTTPException(status_code=401, detail="Authentication required. Please sign in.")
+    return user
+
+
+@app.post("/auth/register")
+def auth_register(req: RegisterRequest) -> dict[str, Any]:
+    try:
+        return register_user(req.email, req.password, req.name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/auth/login")
+def auth_login(req: LoginRequest) -> dict[str, Any]:
+    try:
+        return login_user(req.email, req.password)
+    except PermissionError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+@app.post("/auth/logout")
+def auth_logout(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    logout_token(_extract_bearer(authorization))
+    return {"logged_out": True}
+
+
+@app.get("/auth/me")
+def auth_me(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    return {"user": _require_user(authorization)}
+
+
+@app.get("/workspace/plans")
+def workspace_list_plans(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    user = _require_user(authorization)
+    return {"plans": list_user_plans(user["id"])}
+
+
+@app.post("/workspace/plans")
+def workspace_save_plan(
+    req: SavePlanRequest,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    user = _require_user(authorization)
+    saved = save_user_plan(
+        user["id"],
+        title=req.title,
+        brief_text=req.brief_text,
+        parsed_brief=req.parsed_brief,
+        budget_inr=req.budget_inr,
+        profile=req.profile,
+        candidates=req.candidates,
+        plan=req.plan,
+        approved_at_utc=req.approved_at_utc,
+    )
+    return {"saved": saved}
+
+
+@app.get("/workspace/plans/{plan_id}")
+def workspace_get_plan(plan_id: int, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    user = _require_user(authorization)
+    item = get_user_plan(user["id"], plan_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Saved plan not found.")
+    return {"saved": item}
+
+
+@app.delete("/workspace/plans/{plan_id}")
+def workspace_delete_plan(plan_id: int, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    user = _require_user(authorization)
+    deleted = delete_user_plan(user["id"], plan_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Saved plan not found.")
+    return {"deleted": True, "id": plan_id}

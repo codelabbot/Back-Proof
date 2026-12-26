@@ -127,3 +127,29 @@ export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
 }
+
+export interface AuthUser {
+  id: number;
+  email: string;
+  name: string;
+  created_at_utc: string;
+}
+
+export interface SavedPlanSummary {
+  id: number;
+  title: string;
+  brief_text: string;
+  budget_inr: number;
+  profile: RiskProfile;
+  total_spend_inr: number;
+  status: string;
+  approved_at_utc: string | null;
+  created_at_utc: string;
+  updated_at_utc: string;
+}
+
+export interface SavedPlanDetail extends SavedPlanSummary {
+  parsed_brief: ParsedBrief | null;
+  candidates: CandidateCreator[];
+  plan: PlanResponse | null;
+}
