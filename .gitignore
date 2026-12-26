@@ -1,8 +1,14 @@
-# Secrets (Rule 4)
+# Secrets (Rule 4 — server-side .env only)
 .env
 .env.*
 !.env.example
-.streamlit/secrets.toml
+web/.env*
+!web/.env.example
+
+# Next.js / Node
+web/node_modules/
+web/.next/
+web/out/
 
 # Raw / cached API data (keep out of git; refresh or delete within 30 days)
 data/raw/

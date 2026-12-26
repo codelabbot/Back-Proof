@@ -111,6 +111,8 @@ class TestNumberGuardAndLogging(unittest.TestCase):
         with self.assertRaises(NumberGuardError):
             validate_and_fill_placeholders("Expected lift is twenty 5 percent.", vals)
         with self.assertRaises(NumberGuardError):
+            validate_and_fill_placeholders("Expected reach is around fifty thousand.", vals)
+        with self.assertRaises(NumberGuardError):
             validate_and_fill_placeholders("Selected {{missing_key}}.", vals)
 
     def test_usage_logging_computes_cost_only_when_configured(self) -> None:

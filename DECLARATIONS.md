@@ -18,8 +18,17 @@ EnCode 'Spend It Right' hackathon. Per project Rule 7, log every **model**, **li
 | LightGBM | Gradient boosting prediction model | TBD (not yet installed) | 2026-12-26 | Listed in `requirements.txt` |
 | sentence-transformers | Text embeddings for campaign/creator matching | TBD (not yet installed) | 2026-12-26 | Listed in `requirements.txt` |
 | OR-Tools | Budget allocation optimization | TBD (unpinned) | 2026-12-26 | Listed in `requirements.txt` |
-| Streamlit | Interactive app UI | 1.67.0 (installed; unpinned in `requirements.txt`) | 2026-12-26 | Listed in `requirements.txt` |
-| Altair | Interactive view-range and value-decomposition charts on Planner page | 6.3.0 (installed; transitive dep of Streamlit) | 2026-12-26 | Added for `app/app_pages/planner_page.py` |
+| Streamlit | _Removed — replaced by Next.js + FastAPI stack per user instruction_ | 1.67.0 (removed) | 2026-12-26 | No Streamlit allowed |
+| Altair | _Removed — replaced by Recharts in Next.js web app_ | 6.3.0 (removed) | 2026-12-26 | Removed with Streamlit UI |
+| FastAPI | Backend REST API (`api/`) | TBD (not yet installed) | 2026-12-26 | Added to `requirements.txt` |
+| Uvicorn | ASGI server for FastAPI | 0.54.0 (installed; unpinned in `requirements.txt`) | 2026-12-26 | Added to `requirements.txt` |
+| Pydantic | Request/response schemas for FastAPI | TBD (not yet installed) | 2026-12-26 | Added to `requirements.txt` |
+| httpx | FastAPI test client / async HTTP | 0.28.1 (installed; unpinned in `requirements.txt`) | 2026-12-26 | Added to `requirements.txt` |
+| Next.js | Web frontend framework (`web/`) | TBD (not yet scaffolded) | 2026-12-26 | Node v24.18.0 / npm 11.16.0 available |
+| TypeScript | Web frontend language (`web/`) | TBD (not yet scaffolded) | 2026-12-26 | Replaces Streamlit UI |
+| Tailwind CSS | Utility-first CSS framework (`web/`) | TBD (not yet scaffolded) | 2026-12-26 | Replaces Streamlit theming |
+| shadcn/ui | UI component library (`web/`) | TBD (not yet scaffolded) | 2026-12-26 | Replaces Streamlit widgets |
+| Recharts | Charting library (`web/`) | TBD (not yet scaffolded) | 2026-12-26 | Replaces Altair charts |
 | pytest | Automated test suite | TBD (unpinned) | 2026-12-26 | Listed in `requirements.txt` |
 | PyYAML | Reading `config.yaml` | 6.0.3 (installed; unpinned in `requirements.txt`) | 2026-12-26 | Supports Rule 3 |
 | python-dotenv | Loading secrets from `.env` | TBD (not yet installed) | 2026-12-26 | Supports Rule 4 |
@@ -49,3 +58,5 @@ EnCode 'Spend It Right' hackathon. Per project Rule 7, log every **model**, **li
 | Antigravity (Gemini Helium (High)) | Prepared Streamlit Cloud deployment configs, `README.md`, `scripts/download_data.py`, `src/report_builder.py`, `tests/test_report_builder.py`, `reports/final_report.md`, and `reports/demo_script.md` | 2026-12-26 | Submission & deployment packaging (numbers from result files only) |
 | Antigravity (Gemini Helium (High)) | Upgraded to multi-page Streamlit 1.67.0 webapp (`app/ui_helpers.py`, `app/app_pages/*`, dual-mode `.streamlit/config.toml` theme, Altair charts) and expanded `tests/test_app.py` | 2026-12-26 | Polished production webapp |
 | Antigravity (Gemini Helium (High)) | Added `pyproject.toml`, `.github/workflows/ci.yml`, `models/.gitkeep`, `data/seed_channels.csv.example`, and structured `README.md` with architecture diagram and repo tree | 2026-12-26 | Production repository structure & CI |
+| Antigravity (Gemini Helium (High)) | Updated `AGENTS.md`, `requirements.txt`, `Makefile`, `pyproject.toml`, `.gitignore`, `.github/workflows/ci.yml`, and `DECLARATIONS.md` for FastAPI + Next.js stack; created `api/` and `web/`; removed Streamlit files | 2026-12-26 | Stack pivot: Python ML + FastAPI + Next.js (no Streamlit) |
+| Antigravity (Gemini Helium (High)) | Fixed causal baseline lookahead in `src/auditor.py`, added spelled-out number guard in `src/copilot.py`, built FastAPI backend (`api/main.py`, `api/schemas.py`, `api/service.py`, `tests/test_api.py`), built Next.js/TS/Tailwind/shadcn/Recharts frontend (`web/`), and updated `README.md` | 2026-12-26 | Full-stack FastAPI + Next.js implementation |

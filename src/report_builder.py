@@ -251,7 +251,7 @@ def build_final_report(
             "- **Observational / API limits**: YouTube Data API v3 exposes no authoritative Shorts flag (`is_short_estimated` is a heuristic). Likes and subscriber counts may be hidden by creators. Single-snapshot collection forces a 30-day maturity cutoff.",
             "- **Rate-card proxy**: Follower-band pricing is a fixed heuristic table, not negotiated creator quotes.",
             "- **Unrun live components**: Metrics marked `Pending` reflect missing live inputs (`data/seed_channels.csv`, `.env`, and optional ML packages `lightgbm`, `sentence-transformers`, `ortools`, `python-dotenv`, `pytest`). Final-test evaluation has **not** been executed.",
-            "- **Human-in-the-loop requirement**: Nothing is spent automatically; the Streamlit UI requires explicit **Approve** after any change.",
+            "- **Human-in-the-loop requirement**: Nothing is spent automatically; the Next.js web UI requires explicit **Approve plan** after any change.",
             "",
         ]
     )

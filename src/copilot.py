@@ -34,6 +34,12 @@ from src.planner import VALID_PROFILES, PlannerConfig, optimize_plan
 
 _PLACEHOLDER_RE = re.compile(r"\{\{\s*([A-Za-z0-9_]+)\s*\}\}")
 _ANY_DIGIT_RE = re.compile(r"\d")
+_SPELLED_NUMBER_RE = re.compile(
+    r"\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|"
+    r"hundred|thousand|thousands|lakh|lakhs|crore|crores|"
+    r"million|millions|billion|billions|percent|percentage)\b",
+    re.IGNORECASE,
+)
 _JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*(\{.*?\})\s*```", re.DOTALL | re.IGNORECASE)
 _JSON_OBJ_RE = re.compile(r"\{.*\}", re.DOTALL)
 
@@ -232,6 +238,11 @@ def validate_and_fill_placeholders(template: str, values: dict[str, str]) -> str
     if digit_match:
         raise NumberGuardError(
             f"Rejected LLM output: raw digit detected outside placeholders near {stripped[max(0, digit_match.start() - 10):digit_match.end() + 10]!r}."
+        )
+    word_match = _SPELLED_NUMBER_RE.search(stripped)
+    if word_match:
+        raise NumberGuardError(
+            f"Rejected LLM output: spelled-out quantity '{word_match.group(0)}' detected outside placeholders."
         )
 
     return _PLACEHOLDER_RE.sub(lambda m: str(values[m.group(1)]), template)

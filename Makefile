@@ -1,14 +1,18 @@
 PYTHON ?= python
 PYTEST ?= $(PYTHON) -m pytest
-STREAMLIT ?= $(PYTHON) -m streamlit
+UVICORN ?= $(PYTHON) -m uvicorn
+NPM ?= npm
 
-.PHONY: help install test test-final reproduce app clean
+.PHONY: help install install-web test test-final reproduce api web clean
 
 help:
-	@$(PYTHON) -c "print('Targets: install, test, reproduce, app, clean (test-final requires explicit CONFIRM_FINAL=1)')"
+	@$(PYTHON) -c "print('Targets: install, install-web, test, reproduce, api, web, clean (test-final requires CONFIRM_FINAL=1)')"
 
 install:
 	$(PYTHON) -m pip install -r requirements.txt
+
+install-web:
+	$(NPM) --prefix web install
 
 # Runs unit/integration tests while excluding final evaluation tests (Rule 6).
 test:
@@ -23,8 +27,13 @@ test-final:
 reproduce:
 	$(PYTHON) -m src.reproduce
 
-app:
-	$(STREAMLIT) run app/streamlit_app.py
+# Starts the FastAPI backend (server-side .env only; no Streamlit).
+api:
+	$(UVICORN) api.main:app --reload --port 8000
+
+# Starts the Next.js web frontend.
+web:
+	$(NPM) --prefix web run dev
 
 clean:
 	$(PYTHON) -c "import pathlib, shutil; [shutil.rmtree(p, ignore_errors=True) for pat in ('**/__pycache__', '.pytest_cache') for p in pathlib.Path('.').glob(pat)]"

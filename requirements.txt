@@ -1,4 +1,4 @@
-# Core stack for BackProof
+# Core ML stack for BackProof
 # Pin exact versions after installing in your environment (e.g., pip freeze).
 pandas
 numpy
@@ -6,10 +6,15 @@ scikit-learn
 lightgbm
 sentence-transformers
 ortools
-streamlit
 pytest
 
-# Config, HTTP, and secrets (Rules 3 and 4)
+# FastAPI backend (no Streamlit)
+fastapi
+uvicorn[standard]
+pydantic
+
+# Config, HTTP, and server-side secrets (Rules 3 and 4)
 PyYAML
 python-dotenv
 requests
+httpx

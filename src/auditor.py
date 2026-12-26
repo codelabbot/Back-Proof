@@ -424,25 +424,23 @@ def audit_creator_at_date(
 
 
 def compute_largest_jump_baseline(hist_df: pd.DataFrame, *, usual_window: int = 10) -> float:
-    """Baseline anomaly score: max over consecutive posts of min(views[i-1]/usual[i-1], views[i]/usual[i])."""
+    """Strictly causal baseline anomaly score: max over consecutive eligible posts of min(views[i-1]/usual[i-1], views[i]/usual[i])."""
     work = _sort_creator_posts(hist_df)
-    if "views" not in work.columns or len(work) < 2:
+    if "views" not in work.columns or len(work) < usual_window + 2:
         return 0.0
     views = pd.to_numeric(work["views"], errors="coerce").dropna().to_numpy(dtype=float)
     views = np.maximum(views, 0.0)
-    if len(views) < 2:
+    if len(views) < usual_window + 2:
         return 0.0
 
-    overall_med = max(float(np.median(views)), 1.0)
-    ratios = np.empty(len(views), dtype=float)
-    for i in range(len(views)):
-        if i >= usual_window:
-            usual_i = max(float(np.median(views[i - usual_window : i])), 1.0)
-        else:
-            usual_i = overall_med
+    # Strictly causal: compute usual[i] ONLY from prior posts [i - usual_window : i].
+    ratios = np.full(len(views), np.nan, dtype=float)
+    for i in range(usual_window, len(views)):
+        usual_i = max(float(np.median(views[i - usual_window : i])), 1.0)
         ratios[i] = views[i] / usual_i
 
-    jumps = np.minimum(ratios[:-1], ratios[1:])
+    valid_ratios = ratios[usual_window:]
+    jumps = np.minimum(valid_ratios[:-1], valid_ratios[1:])
     return float(np.max(jumps))
 
 
