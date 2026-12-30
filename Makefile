@@ -27,7 +27,7 @@ test-final:
 reproduce:
 	$(PYTHON) -m src.reproduce
 
-# Starts the FastAPI backend (server-side .env only; no Streamlit).
+# Starts the FastAPI backend (reads server-side .env only).
 api:
 	$(UVICORN) api.main:app --reload --port 8000
 

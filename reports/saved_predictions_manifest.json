@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-26T17:45:02.561818+00:00",
+  "generated_at_utc": "2026-12-30T11:31:30.585585+00:00",
   "artifacts": {
     "collection_summary": {
       "path": "reports/collection_summary.json",
@@ -53,8 +53,8 @@
     },
     "llm_usage_log": {
       "path": "reports/llm_usage_log.jsonl",
-      "present": false,
-      "size_bytes": 0
+      "present": true,
+      "size_bytes": 287
     },
     "approved_plans": {
       "path": "reports/approved_plans.jsonl",

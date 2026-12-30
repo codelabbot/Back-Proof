@@ -1,15 +1,43 @@
-# BackProof — Creator Spending Planner
+<div align="center">
 
-**EnCode 'Spend It Right' Hackathon** · Python ML (`pandas`, `LightGBM`, `sentence-transformers`, `OR-Tools`, `pytest`) · **FastAPI** · **Next.js** (TypeScript, Tailwind CSS, shadcn/ui, Recharts) · **No Streamlit**
+# BackProof
+
+**Evidence-backed, leak-free creator spending planner for the EnCode 'Spend It Right' hackathon.**
+
+[![CI](https://github.com/codelabbot/Back-Proof/actions/workflows/ci.yml/badge.svg)](https://github.com/codelabbot/Back-Proof/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688?logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-15.5-000000?logo=next.js&logoColor=white)
+![LightGBM](https://img.shields.io/badge/LightGBM-4.7-brightgreen)
+![OR-Tools](https://img.shields.io/badge/OR--Tools-9.15-4285F4)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+
+</div>
 
 BackProof converts a plain-English campaign brief and budget (default **Rs 10,00,000**) into a constrained, auditable creator spending plan with:
-- Low and expected performance estimates from leak-free history
-- Separate visible **Trend boost** and **Auditor penalty** terms
-- A **disagreement ledger** explaining changes from the unadjusted baseline
-- **Rejected candidates** with plain reasons and **"what would change the plan"** counterfactuals
-- An explicit **Approve plan** gate so nothing is spent without human sign-off
 
-> **Important disclaimer:** *Past posts suggest, but do not prove, future results.*
+- **Low and expected outcome estimates** from strictly leak-free historical posts
+- **Separate visible Trend boost and Auditor penalty terms** on every allocation
+- **Disagreement ledger** explaining how the optimized plan diverges from the unadjusted baseline
+- **Rejected candidates with plain reasons** and **"what would change the plan"** counterfactuals
+- **Explicit human Approve gate** so nothing is spent without sign-off
+- **Account auth & persistent workspace** backed by SQLite with `scrypt` password hashing and dark/light UI theming
+
+> **Disclaimer:** *Past posts suggest, but do not prove, future results.*
+
+---
+
+## Key Design Guarantees
+
+| Guarantee | Enforcement |
+| --- | --- |
+| **Strict temporal cutoff** | All dates live in `config.yaml`. Every feature calls `src/split.py:history(creator, prediction_date)` with a **≥ 7-day lag** before `prediction_date`. |
+| **No fabrication** | Reports and API responses compute numbers only from real files; missing artifacts surface as `Pending` instead of placeholder metrics. |
+| **No follower bias in ML** | Channel subscriber count is **never** passed as a model feature in `src/intel.py` (used only for pricing bands and the most-followed baseline). |
+| **Guarded LLM copilot** | `src/copilot.py` forces placeholders filled by Python code and rejects both numeric digits **and** spelled-out quantities outside allowed slots. |
+| **Human spend gate** | Plans default to draft; `POST /plan/approve` logs explicit approval before any spend is committed. |
+| **30-day API retention & secrets** | Official YouTube Data API v3 only (no scraping); raw data stays in git-ignored `data/raw/`; secrets live exclusively in server-side `.env`. |
+| **Protected final test** | Default pytest runs exclude `@pytest.mark.final` (`pytest -m "not final"`); final evaluation requires explicit confirmation. |
 
 ---
 
@@ -26,10 +54,53 @@ flowchart LR
     S --> L["src/llm_baseline.py\nAnonymized 200-post baseline"]
     B & I & T & A --> P["src/planner.py\nOR-Tools CP-SAT optimizer"]
     P --> CO["src/copilot.py\nPlaceholder-only LLM guard"]
-    P & CO --> FA["api/main.py\nFastAPI REST API"]
-    FA --> WEB["web/\nNext.js + TypeScript + Tailwind + shadcn/ui + Recharts"]
+    P & CO --> FA["api/main.py\nFastAPI + SQLite Auth"]
+    FA --> WEB["web/\nNext.js 15 + Tailwind + Recharts"]
     WEB --> AP["Approve Plan Gate\n(Rs 0 spent until approved)"]
 ```
+
+---
+
+## API Endpoint Reference
+
+All routes are served by `api/main.py` (interactive OpenAPI schema at `http://localhost:8000/docs`).
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/health` | Public | Liveness check and installed ML/API dependency flags |
+| `GET` | `/config` | Public | Public subset of `config.yaml` (dates, seed, price bands, risk profiles) |
+| `GET` | `/artifacts` | Public | Presence status of collected data, models, and generated reports |
+| `GET` | `/reports/{name}` | Public | Reads code-generated reports (`data_note`, `day7_summary`, `final_report`, etc.) |
+| `GET` | `/usage` | Public | Returns LLM copilot token/cost/latency usage logs |
+| `POST` | `/reproduce` | Public | Runs the non-final reproducibility pipeline (`src/reproduce.py`) |
+| `POST` | `/brief/parse` | Public | Converts plain-English brief to structured JSON via guarded copilot |
+| `POST` | `/plan` | Public | Runs OR-Tools CP-SAT optimizer with visible Trend/Auditor terms |
+| `POST` | `/plan/disagreements/explain` | Public | Explains ledger disagreements using placeholder-filled prose |
+| `POST` | `/plan/approve` | Public | Records explicit human approval in `reports/approved_plans.jsonl` |
+| `POST` | `/chat` | Public | Answers "Why not this creator?" or applies constraints and re-runs planner |
+| `POST` | `/auth/register` | Public | Creates a user account (`scrypt` salted hash) and issues session token |
+| `POST` | `/auth/login` | Public | Authenticates credentials and issues session token |
+| `POST` | `/auth/logout` | Optional Bearer | Revokes the active bearer token |
+| `GET` | `/auth/me` | **Bearer token** | Returns the currently authenticated user profile |
+| `GET` | `/workspace/plans` | **Bearer token** | Lists saved campaign plans owned by the signed-in user |
+| `POST` | `/workspace/plans` | **Bearer token** | Saves a draft or approved plan to SQLite |
+| `GET` | `/workspace/plans/{plan_id}` | **Bearer token** | Retrieves one saved plan belonging to the signed-in user |
+| `DELETE` | `/workspace/plans/{plan_id}` | **Bearer token** | Deletes a saved plan belonging to the signed-in user |
+
+---
+
+## Web App Pages
+
+Served from `web/` (Next.js 15 App Router, TypeScript, Tailwind CSS with dark/light class theme, shadcn/ui pattern, Recharts):
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Campaign brief input, risk profile selector (`Cautious`, `Balanced`, `Bold`), OR-Tools plan table & Recharts range visualization, disagreement ledger, rejected candidates, Save & Approve controls |
+| `/copilot` | Placeholder-guarded chat assistant for counterfactuals and budget edits |
+| `/saved` | Authenticated user's persisted campaign plans (load, inspect, or delete) |
+| `/login` | Sign-in and account registration connected to `/auth/*` |
+| `/health` | Live FastAPI connectivity, dependency flags, artifact checklist, and usage log viewer |
+| `/docs` | Embedded viewer for code-generated project reports and methodology |
 
 ---
 
@@ -37,12 +108,17 @@ flowchart LR
 
 ```text
 Back-Proof/
-├── .github/workflows/ci.yml        # Automated non-final CI test suite (Rule 6)
+├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   └── bug_report.md           # Structured bug report template
+│   ├── PULL_REQUEST_TEMPLATE.md    # BackProof Rules 1–7 PR checklist
+│   └── workflows/ci.yml            # Full ML install, non-final pytest, web typecheck & build
 ├── api/
 │   ├── __init__.py
-│   ├── main.py                     # FastAPI routes + CORS
-│   ├── schemas.py                  # Pydantic request models
-│   └── service.py                  # Testable service layer (server-side secrets only)
+│   ├── main.py                     # FastAPI routes, CORS, Bearer auth
+│   ├── schemas.py                  # Pydantic request/response models
+│   ├── service.py                  # Testable service layer (server-side secrets only)
+│   └── store.py                    # SQLite user auth (scrypt) & saved-plan workspace store
 ├── data/
 │   ├── .gitkeep
 │   └── seed_channels.csv.example   # Required header format (channel_id,price_band)
@@ -72,53 +148,73 @@ Back-Proof/
 │   ├── copilot.py                  # Brief->JSON, placeholder/word-number guard, usage logger
 │   ├── reproduce.py                # Non-final reproduction runner (`make reproduce`)
 │   └── report_builder.py           # Generates reports/final_report.md and manifest
-├── tests/                          # Unit, leakage, injection, and API service tests
+├── tests/                          # 16 test modules covering src/, api/, auth, leakage, guards
 ├── web/                            # Next.js 15 + TypeScript + Tailwind + shadcn/ui + Recharts
-│   ├── .env.example                # NEXT_PUBLIC_API_URL only (never secrets!)
+│   ├── .env.example                # NEXT_PUBLIC_API_URL only (never secrets)
 │   ├── package.json
+│   ├── package-lock.json
 │   └── src/
-│       ├── app/                    # Planner (/), Copilot (/copilot), Health (/health), Docs (/docs)
-│       ├── components/             # AppNav, PlannerProvider, shadcn/ui Button/Card/Badge
+│       ├── app/                    # /, /copilot, /saved, /login, /health, /docs
+│       ├── components/             # AppNav, AuthProvider, PlannerProvider, ThemeProvider, ui/
 │       ├── lib/                    # Typed FastAPI client & INR formatters
 │       └── types/                  # Shared TypeScript interfaces
-├── AGENTS.md                       # Mandatory project rules (1–7, no Streamlit)
+├── .editorconfig                   # Consistent indentation & line endings
+├── .env.example                    # Server-side env variable names (no values)
+├── AGENTS.md                       # Mandatory project rules (1–7)
+├── CONTRIBUTING.md                 # Contribution workflow & verification commands
 ├── DECLARATIONS.md                 # Log of models, libraries, datasets, and AI tools
+├── LICENSE                         # MIT License
 ├── Makefile                        # install, install-web, test, reproduce, api, web, clean
+├── SECURITY.md                     # Security policy, auth design, 30-day retention
 ├── config.yaml                     # Centralized random seed, dates, pricing, thresholds
-├── pyproject.toml                  # Package metadata, pytest markers, tool config
-└── requirements.txt                # Python ML + FastAPI dependencies
+├── pyproject.toml                  # Package metadata, license, pytest markers
+└── requirements.txt                # Exact pinned Python ML + FastAPI dependencies
 ```
 
 ---
 
-## Setup & Usage
+## Quickstart
 
 ### 1. Python ML & FastAPI backend
+
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
-Populate server-side `.env` (never commit `.env`, never put keys in `web/`):
-- `YOUTUBE_API_KEY`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_API_BASE_URL`
+
+Populate server-side `.env` (never commit `.env`, never place keys in `web/`):
+
+```dotenv
+YOUTUBE_API_KEY=your_youtube_data_api_v3_key
+LLM_API_KEY=your_llm_provider_key
+LLM_MODEL=your_model_name
+LLM_API_BASE_URL=https://api.example.com/v1
+```
 
 Start the API:
+
 ```powershell
 uvicorn api.main:app --reload --port 8000
 ```
+
 Interactive OpenAPI docs: `http://localhost:8000/docs`.
 
 ### 2. Next.js web frontend
+
 ```powershell
 Copy-Item web\.env.example web\.env.local
-npm --prefix web install
+npm --prefix web ci
 npm --prefix web run dev
 ```
+
 Open `http://localhost:3000`.
 
-### 3. Data collection & non-final pipeline
-Copy `data/seed_channels.csv.example` to `data/seed_channels.csv`, populate your channel IDs and price bands, then run:
+### 3. Data collection & non-final ML pipeline
+
+Copy `data/seed_channels.csv.example` to `data/seed_channels.csv`, populate real channel IDs and price bands, then run:
+
 ```powershell
 python scripts/download_data.py
 python -m src.split
@@ -132,16 +228,32 @@ python -m src.day7_summary
 python -m src.reproduce
 python -m src.report_builder
 ```
-> **Rule 6 — Final test protection:** Never run `pytest -m final`, `make test-final CONFIRM_FINAL=1`, or `python -m src.llm_baseline --split final_test --confirm-final` unless you explicitly intend to run the single frozen final evaluation.
 
-### 4. Tests
+> **Rule 6 — Final test protection:** Never run `pytest -m final`, `make test-final CONFIRM_FINAL=1`, or `python -m src.llm_baseline --split final_test --confirm-final` unless you explicitly intend to execute the single frozen final evaluation.
+
+### 4. Verification
+
 ```powershell
-python -m unittest discover -s tests -v
-# or once pytest is installed (defaults to -m 'not final'):
-python -m pytest
+# Python non-final test suite (pytest defaults to -m "not final")
+.venv\Scripts\pytest.exe -m "not final" -v
+
+# Frontend typecheck & production build
+npm --prefix web run typecheck
+npm --prefix web run build
 ```
 
 ---
 
-## Current Workspace Status
-No live dataset (`data/seed_channels.csv`, `data/raw/youtube_videos.csv`), `.env`, or saved model bundles exist yet in this workspace, so report tables generated by `src.report_builder` and `src.day7_summary` currently show `Pending` with zero fabricated numbers.
+## Current Status
+
+- **Completed:** Full Python ML & OR-Tools pipeline modules, FastAPI backend with SQLite auth & saved plans, Next.js 15 dark/light frontend, exact pinned `requirements.txt` and `web/package-lock.json`, CI workflow, MIT license, security/contributing guides, and PR/issue templates.
+- **Pending real inputs:** No live dataset (`data/seed_channels.csv`, `data/raw/youtube_videos.csv`), server-side `.env`, or trained model bundles exist yet in this workspace. Consequently, report tables generated by `src.report_builder` and `src.day7_summary` honestly display `Pending` with zero fabricated metrics.
+
+---
+
+## Contributing, Security & License
+
+- **Contributing:** See [CONTRIBUTING.md](./CONTRIBUTING.md) and follow the Rules 1–7 checklist in [.github/PULL_REQUEST_TEMPLATE.md](./.github/PULL_REQUEST_TEMPLATE.md).
+- **Security:** See [SECURITY.md](./SECURITY.md) for secret management, `scrypt` auth details, spend-gate controls, and 30-day YouTube API data retention.
+- **Declarations:** All models, libraries, datasets, and AI tools are logged in [DECLARATIONS.md](./DECLARATIONS.md).
+- **License:** Released under the [MIT License](./LICENSE).

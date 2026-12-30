@@ -6,7 +6,7 @@
 
 ## 1. Data
 - **Source**: Official YouTube Data API v3 REST endpoints only (`channels.list`, `playlistItems.list`, `videos.list` in batches of up to 50). No scraping.
-- **Retention & privacy**: Raw responses live under `data/raw/` (git-ignored) and are purged/refreshed within `30` days. API keys live strictly in `.env` / Streamlit Secrets.
+- **Retention & privacy**: Raw responses live under `data/raw/` (git-ignored) and are purged/refreshed within `30` days. API keys live strictly in server-side `.env`.
 - **Collected size & date range**: Pending (`reports/collection_summary.json` not generated yet).
 - **Split dates & unseen holdout (`config random_seed=42`)**: Pending (`reports/split_metadata.json` not generated yet).
 
@@ -36,15 +36,18 @@
 ## 4. Errors & Known Discrepancies
 - **Price-band & Shorts vs long error analysis**: Pending (`reports/intel_tuning.json` not generated yet).
 - **LLM parse failures**: Pending.
-- **Code audit notes**: `compute_largest_jump_baseline()` uses overall history median for the first 10 posts; `src/intel.py`, `src/trend.py`, and `src/planner.py` do not yet serialize fitted `.pkl` model bundles; `src/copilot.py` blocks digits `0-9` outside placeholders but not spelled-out numbers.
+- **Code audit notes**: `src/intel.py`, `src/trend.py`, and `src/planner.py` do not yet serialize fitted `.pkl` model bundles; `src/candidates.py` is not yet written to auto-load saved predictions for the API. `compute_largest_jump_baseline()` is strictly causal (`i >= usual_window`), and `src/copilot.py` blocks both numeric digits and spelled-out numbers outside placeholders.
 
 ## 5. Running Cost
-- **LLM copilot usage (`reports/llm_usage_log.jsonl`)**: Pending (no calls logged yet).
+- **Logged copilot calls**: `1`
+- **Total tokens logged**: `0`
+- **Estimated LLM cost**: $0.000000
+- **Mean latency per call**: `0.1 ms`
 - **YouTube Data API v3 quota used**: Pending (`reports/collection_summary.json` not found).
 
 ## 6. Limits
 - **Past posts suggest, but do not prove, future results.** Historical view ratios, topic momentum, and anomaly scores are correlational indicators and cannot guarantee future campaign performance.
 - **Observational / API limits**: YouTube Data API v3 exposes no authoritative Shorts flag (`is_short_estimated` is a heuristic). Likes and subscriber counts may be hidden by creators. Single-snapshot collection forces a 30-day maturity cutoff.
 - **Rate-card proxy**: Follower-band pricing is a fixed heuristic table, not negotiated creator quotes.
-- **Unrun live components**: Metrics marked `Pending` reflect missing live inputs (`data/seed_channels.csv`, `.env`, and optional ML packages `lightgbm`, `sentence-transformers`, `ortools`, `python-dotenv`, `pytest`). Final-test evaluation has **not** been executed.
+- **Unrun live components**: Metrics marked `Pending` reflect missing live inputs (`data/seed_channels.csv` and server-side `.env`). All ML and API dependencies are pinned in `requirements.txt` and installed in `.venv`. Final-test evaluation has **not** been executed.
 - **Human-in-the-loop requirement**: Nothing is spent automatically; the Next.js web UI requires explicit **Approve plan** after any change.

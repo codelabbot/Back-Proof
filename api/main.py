@@ -46,7 +46,7 @@ from src.copilot import NumberGuardError
 app = FastAPI(
     title="BackProof API",
     version="0.1.0",
-    description="Creator spending planner API (ML + OR-Tools + placeholder-guarded copilot). No Streamlit.",
+    description="Auditable creator spending planner API powered by Python ML, OR-Tools CP-SAT, SQLite auth, and a placeholder-guarded LLM copilot.",
 )
 
 cors_origins_env = os.environ.get("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")

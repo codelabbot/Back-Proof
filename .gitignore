@@ -12,6 +12,10 @@ web/out/
 web/next-env.d.ts
 web/*.tsbuildinfo
 
+# Runtime operational logs & local DB (keep out of git)
+reports/llm_usage_log.jsonl
+reports/approved_plans.jsonl
+
 # Raw / cached API data (keep out of git; refresh or delete within 30 days)
 data/raw/
 data/youtube_videos.csv
