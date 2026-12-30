@@ -4,6 +4,16 @@
 !.env.example
 web/.env*
 !web/.env.example
+*.pem
+*.key
+credentials.json
+
+# Local SQLite databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
 
 # Next.js / Node
 web/node_modules/

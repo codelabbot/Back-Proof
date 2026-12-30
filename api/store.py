@@ -24,6 +24,7 @@ from typing import Any, Iterator
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DB_PATH = ROOT / "data" / "raw" / "backproof.db"
 SESSION_TTL_DAYS = 7
+_DUMMY_SALT_HEX = "00" * 16
 
 
 def _utc_now() -> datetime:
@@ -40,9 +41,16 @@ def resolve_db_path(override: str | Path | None = None) -> Path:
 @contextmanager
 def _connect(db_path: Path) -> Iterator[sqlite3.Connection]:
     db_path.parent.mkdir(parents=True, exist_ok=True)
+    is_new = not db_path.exists()
     conn = sqlite3.connect(str(db_path), timeout=15)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
+    conn.execute("PRAGMA journal_mode = WAL;")
+    if is_new and os.name == "posix":
+        try:
+            os.chmod(db_path, 0o600)
+        except OSError:
+            pass
     try:
         yield conn
         conn.commit()
@@ -131,7 +139,12 @@ def _public_user(row: sqlite3.Row) -> dict[str, Any]:
     }
 
 
+def _prune_expired_sessions(conn: sqlite3.Connection) -> None:
+    conn.execute("DELETE FROM sessions WHERE expires_at_utc <= ?", (_utc_now().isoformat(),))
+
+
 def _create_session(conn: sqlite3.Connection, user_id: int, *, ttl_days: int = SESSION_TTL_DAYS) -> tuple[str, str]:
+    _prune_expired_sessions(conn)
     now = _utc_now()
     expires = now + timedelta(days=ttl_days)
     raw_token = secrets.token_urlsafe(32)
@@ -150,11 +163,11 @@ def register_user(
     db_path: str | Path | None = None,
 ) -> dict[str, Any]:
     clean_email = email.strip().lower()
-    clean_name = name.strip() or clean_email.split("@")[0]
-    if "@" not in clean_email or len(clean_email) < 5:
+    clean_name = (name.strip() or clean_email.split("@")[0])[:120]
+    if "@" not in clean_email or len(clean_email) < 5 or len(clean_email) > 254:
         raise ValueError("Enter a valid email address.")
-    if len(password) < 8:
-        raise ValueError("Password must be at least 8 characters.")
+    if len(password) < 8 or len(password) > 256:
+        raise ValueError("Password must be between 8 and 256 characters.")
 
     path = init_db(db_path)
     salt_hex = secrets.token_hex(16)
@@ -189,6 +202,8 @@ def login_user(
             (clean_email,),
         ).fetchone()
         if row is None:
+            # Perform dummy scrypt work to equalize timing and prevent user enumeration
+            _hash_password(password, _DUMMY_SALT_HEX)
             raise PermissionError("Invalid email or password.")
         candidate = _hash_password(password, str(row["password_salt"]))
         if not hmac.compare_digest(candidate, str(row["password_hash"])):

@@ -5,10 +5,12 @@ import { AlertCircle, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/components/auth-provider";
 import { api } from "@/lib/api";
 import type { ArtifactsResponse } from "@/types/backproof";
 
 export default function HealthPage() {
+  const { token } = useAuth();
   const [artifacts, setArtifacts] = useState<ArtifactsResponse | null>(null);
   const [deps, setDeps] = useState<Record<string, boolean> | null>(null);
   const [day7, setDay7] = useState<string | null>(null);
@@ -43,10 +45,14 @@ export default function HealthPage() {
   }, []);
 
   async function handleReproduce() {
+    if (!token) {
+      setError("Please sign in on the Login page to rebuild non-final reports.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await api.reproduce();
+      await api.reproduce(token);
       await loadAll();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Reproduce failed.");

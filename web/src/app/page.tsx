@@ -150,10 +150,14 @@ export default function PlannerPage() {
 
   async function handleApprove() {
     if (!plan) return;
+    if (!token) {
+      setError("Please sign in on the Login page before approving a spending plan.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      const res = await api.approvePlan(plan);
+      const res = await api.approvePlan(plan, token);
       setApprovedAt(res.record.approved_at_utc);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Approval failed.");

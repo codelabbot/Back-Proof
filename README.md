@@ -72,11 +72,11 @@ All routes are served by `api/main.py` (interactive OpenAPI schema at `http://lo
 | `GET` | `/artifacts` | Public | Presence status of collected data, models, and generated reports |
 | `GET` | `/reports/{name}` | Public | Reads code-generated reports (`data_note`, `day7_summary`, `final_report`, etc.) |
 | `GET` | `/usage` | Public | Returns LLM copilot token/cost/latency usage logs |
-| `POST` | `/reproduce` | Public | Runs the non-final reproducibility pipeline (`src/reproduce.py`) |
+| `POST` | `/reproduce` | **Bearer token** | Runs the non-final reproducibility pipeline (`src/reproduce.py`) |
 | `POST` | `/brief/parse` | Public | Converts plain-English brief to structured JSON via guarded copilot |
 | `POST` | `/plan` | Public | Runs OR-Tools CP-SAT optimizer with visible Trend/Auditor terms |
 | `POST` | `/plan/disagreements/explain` | Public | Explains ledger disagreements using placeholder-filled prose |
-| `POST` | `/plan/approve` | Public | Records explicit human approval in `reports/approved_plans.jsonl` |
+| `POST` | `/plan/approve` | **Bearer token** | Records authenticated human approval in `reports/approved_plans.jsonl` |
 | `POST` | `/chat` | Public | Answers "Why not this creator?" or applies constraints and re-runs planner |
 | `POST` | `/auth/register` | Public | Creates a user account (`scrypt` salted hash) and issues session token |
 | `POST` | `/auth/login` | Public | Authenticates credentials and issues session token |

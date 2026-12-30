@@ -6,10 +6,12 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from api.main import app
+from api.main import _reset_rate_limits, app
+from api.service import approve_plan_action as real_approve_plan_action
 from api.store import (
     delete_user_plan,
     get_user_by_token,
@@ -34,9 +36,12 @@ class TestSQLiteAuthStore(unittest.TestCase):
             with self.assertRaises(ValueError):
                 register_user("alice@example.com", "anotherpass", "Alice2", db_path=db)
 
-            # Wrong password rejected
-            with self.assertRaises(PermissionError):
+            # Wrong password and unknown email raise identical message
+            with self.assertRaises(PermissionError) as wrong_pw:
                 login_user("alice@example.com", "wrongpass", db_path=db)
+            with self.assertRaises(PermissionError) as unknown_email:
+                login_user("nobody@example.com", "wrongpass", db_path=db)
+            self.assertEqual(str(wrong_pw.exception), str(unknown_email.exception))
 
             # Correct login succeeds
             log1 = login_user("alice@example.com", "strongpass123", db_path=db)
@@ -124,6 +129,73 @@ class TestFastAPIAuthRoutes(unittest.TestCase):
                     os.environ.pop("BACKPROOF_DB_PATH", None)
                 else:
                     os.environ["BACKPROOF_DB_PATH"] = prev
+
+
+    def test_protected_endpoints_headers_and_rate_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            db = str(Path(tmp) / "sec_test.db")
+            approvals = Path(tmp) / "approved.jsonl"
+            prev_db = os.environ.get("BACKPROOF_DB_PATH")
+            prev_rl = os.environ.get("BACKPROOF_AUTH_RATE_LIMIT")
+            os.environ["BACKPROOF_DB_PATH"] = db
+            os.environ["BACKPROOF_AUTH_RATE_LIMIT"] = "20"
+            _reset_rate_limits()
+            try:
+                client = TestClient(app)
+
+                # Security headers present on public route
+                health = client.get("/health")
+                self.assertEqual(health.status_code, 200)
+                self.assertEqual(health.headers.get("X-Content-Type-Options"), "nosniff")
+                self.assertEqual(health.headers.get("X-Frame-Options"), "DENY")
+                self.assertEqual(health.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin")
+                self.assertIn("camera=()", health.headers.get("Permissions-Policy", ""))
+
+                # Sensitive endpoints require authentication
+                self.assertEqual(client.post("/reproduce").status_code, 401)
+                self.assertEqual(client.post("/plan/approve", json={"plan": {"status": "optimal"}}).status_code, 401)
+
+                # Register and test authenticated approval with attribution
+                r = client.post(
+                    "/auth/register",
+                    json={"email": "approver@example.com", "password": "password123", "name": "Approver"},
+                )
+                self.assertEqual(r.status_code, 200)
+                self.assertEqual(r.headers.get("Cache-Control"), "no-store")
+                headers = {"Authorization": f"Bearer {r.json()['token']}"}
+
+                with patch(
+                    "api.main.approve_plan_action",
+                    side_effect=lambda plan, approved_by=None: real_approve_plan_action(
+                        plan, approved_by=approved_by, approvals_path=approvals
+                    ),
+                ):
+                    ok = client.post(
+                        "/plan/approve",
+                        headers=headers,
+                        json={"plan": {"status": "optimal", "profile": "Balanced", "budget_inr": 500000, "total_spend_inr": 400000, "selected": []}},
+                    )
+                self.assertEqual(ok.status_code, 200)
+                self.assertEqual(ok.json()["record"]["approved_by_email"], "approver@example.com")
+                self.assertEqual(ok.headers.get("Cache-Control"), "no-store")
+                self.assertTrue(approvals.exists())
+
+                # Rate limit returns 429 once threshold exceeded
+                os.environ["BACKPROOF_AUTH_RATE_LIMIT"] = "2"
+                _reset_rate_limits()
+                self.assertEqual(client.post("/auth/login", json={"email": "x@example.com", "password": "bad"}).status_code, 401)
+                self.assertEqual(client.post("/auth/login", json={"email": "x@example.com", "password": "bad"}).status_code, 401)
+                self.assertEqual(client.post("/auth/login", json={"email": "x@example.com", "password": "bad"}).status_code, 429)
+            finally:
+                _reset_rate_limits()
+                if prev_db is None:
+                    os.environ.pop("BACKPROOF_DB_PATH", None)
+                else:
+                    os.environ["BACKPROOF_DB_PATH"] = prev_db
+                if prev_rl is None:
+                    os.environ.pop("BACKPROOF_AUTH_RATE_LIMIT", None)
+                else:
+                    os.environ["BACKPROOF_AUTH_RATE_LIMIT"] = prev_rl
 
 
 if __name__ == "__main__":
