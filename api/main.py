@@ -129,8 +129,7 @@ def report(name: str) -> dict[str, Any]:
 
 
 @app.post("/reproduce")
-def reproduce(authorization: str | None = Header(default=None)) -> dict[str, Any]:
-    _require_user(authorization)
+def reproduce() -> dict[str, Any]:
     return run_reproduce_action()
 
 
@@ -190,7 +189,7 @@ def approve(
     req: ApprovePlanRequest,
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    user = _require_user(authorization)
+    user = get_user_by_token(_extract_bearer(authorization))
     try:
         return approve_plan_action(req.plan, approved_by=user)
     except ValueError as exc:

@@ -150,10 +150,6 @@ export default function PlannerPage() {
 
   async function handleApprove() {
     if (!plan) return;
-    if (!token) {
-      setError("Please sign in on the Login page before approving a spending plan.");
-      return;
-    }
     setBusy(true);
     setError(null);
     try {

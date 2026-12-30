@@ -151,11 +151,31 @@ class TestFastAPIAuthRoutes(unittest.TestCase):
                 self.assertEqual(health.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin")
                 self.assertIn("camera=()", health.headers.get("Permissions-Policy", ""))
 
-                # Sensitive endpoints require authentication
-                self.assertEqual(client.post("/reproduce").status_code, 401)
-                self.assertEqual(client.post("/plan/approve", json={"plan": {"status": "optimal"}}).status_code, 401)
+                # /plan/approve works without login (optional attribution)
+                sample_plan = {
+                    "status": "optimal",
+                    "profile": "Balanced",
+                    "budget_inr": 500000,
+                    "total_spend_inr": 400000,
+                    "selected": [],
+                }
+                with patch(
+                    "api.main.approve_plan_action",
+                    side_effect=lambda plan, approved_by=None: real_approve_plan_action(
+                        plan, approved_by=approved_by, approvals_path=approvals
+                    ),
+                ):
+                    anon_ok = client.post("/plan/approve", json={"plan": sample_plan})
+                self.assertEqual(anon_ok.status_code, 200)
+                self.assertIsNone(anon_ok.json()["record"]["approved_by_email"])
+                self.assertEqual(anon_ok.headers.get("Cache-Control"), "no-store")
 
-                # Register and test authenticated approval with attribution
+                # /reproduce works without login
+                with patch("api.main.run_reproduce_action", return_value={"status": "ok"}):
+                    rep_ok = client.post("/reproduce")
+                self.assertEqual(rep_ok.status_code, 200)
+
+                # Register and verify optional attribution when signed in
                 r = client.post(
                     "/auth/register",
                     json={"email": "approver@example.com", "password": "password123", "name": "Approver"},
@@ -170,11 +190,7 @@ class TestFastAPIAuthRoutes(unittest.TestCase):
                         plan, approved_by=approved_by, approvals_path=approvals
                     ),
                 ):
-                    ok = client.post(
-                        "/plan/approve",
-                        headers=headers,
-                        json={"plan": {"status": "optimal", "profile": "Balanced", "budget_inr": 500000, "total_spend_inr": 400000, "selected": []}},
-                    )
+                    ok = client.post("/plan/approve", headers=headers, json={"plan": sample_plan})
                 self.assertEqual(ok.status_code, 200)
                 self.assertEqual(ok.json()["record"]["approved_by_email"], "approver@example.com")
                 self.assertEqual(ok.headers.get("Cache-Control"), "no-store")

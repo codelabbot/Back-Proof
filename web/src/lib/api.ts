@@ -48,10 +48,10 @@ export const api = {
     }>("/health"),
   artifacts: () => request<ArtifactsResponse>("/artifacts"),
   report: (name: string) => request<ReportResponse>(`/reports/${name}`),
-  reproduce: (token: string) =>
+  reproduce: (token?: string | null) =>
     request<Record<string, unknown>>("/reproduce", {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     }),
   parseBrief: (brief_text: string) =>
     request<{ parsed_brief: ParsedBrief; usage_log: UsageLogEntry }>("/brief/parse", {
@@ -86,10 +86,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  approvePlan: (plan: PlanResponse, token: string) =>
+  approvePlan: (plan: PlanResponse, token?: string | null) =>
     request<{ approved: boolean; record: { approved_at_utc: string }; log_path: string }>("/plan/approve", {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       body: JSON.stringify({ plan }),
     }),
   usage: () =>

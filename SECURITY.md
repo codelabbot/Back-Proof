@@ -21,7 +21,7 @@ If you discover a security vulnerability, exposed secret, authentication bypass,
 - **Password hashing**: `api/store.py` uses stdlib `hashlib.scrypt` (`n=2^14`, `r=8`, `p=1`, `dklen=32`) with a unique 16-byte random salt per user and constant-time digest comparison via `hmac.compare_digest`.
 - **Timing-attack mitigation**: Unknown-email logins execute a dummy `scrypt` verification to equalize response timing and prevent account enumeration.
 - **Session tokens**: 32-byte URL-safe random tokens (`secrets.token_urlsafe(32)`) expire after 7 days and are stored solely as **SHA-256 hashes** in SQLite (`data/raw/backproof.db`, git-ignored, WAL mode, `0600` permissions on POSIX). Expired sessions are pruned automatically.
-- **Protected endpoints**: `POST /reproduce`, `POST /plan/approve`, `GET /auth/me`, and all `/workspace/plans*` routes require a valid `Authorization: Bearer <token>` header.
+- **Protected endpoints**: `GET /auth/me` and all `/workspace/plans*` routes require a valid `Authorization: Bearer <token>` header. `POST /plan/approve` accepts optional Bearer auth to attribute approvals when signed in, and `POST /reproduce` is open without login.
 - **Per-user isolation**: Saved plans are strictly scoped by authenticated `user_id`; cross-user read/delete requests fail cleanly.
 - **Rate limiting**: In-memory sliding-window rate limiter protects `/auth/login` and `/auth/register` (default `20` requests / `60s` per client IP; configurable via `BACKPROOF_AUTH_RATE_LIMIT`), returning HTTP `429`.
 
@@ -34,7 +34,7 @@ If you discover a security vulnerability, exposed secret, authentication bypass,
 - **Server-side secrets only**: API keys (`YOUTUBE_API_KEY`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_API_BASE_URL`) live exclusively in server-side `.env` (git-ignored). Never expose secrets via `NEXT_PUBLIC_*` variables, configs, tests, logs, or docs.
 - **No raw YouTube data in Git**: Collected datasets and caches live under `data/raw/` (git-ignored) and are purged or refreshed within **30 days** (`youtube_collection.max_cache_age_days` in `config.yaml`).
 - **Guarded LLM copilot**: `src/copilot.py` enforces placeholder-only output filled by Python and rejects raw numeric digits and spelled-out numeric quantities outside allowed slots.
-- **Human-in-the-loop spend gate**: Plans default to draft; `POST /plan/approve` requires authentication and records `approved_by_user_id` and `approved_by_email` in the approval log.
+- **Human-in-the-loop spend gate**: Plans default to draft; `POST /plan/approve` records explicit approval (and attributes `approved_by_user_id` / `approved_by_email` when a Bearer token is supplied) in the approval log.
 
 ### Automated Security Checks
 - [`.github/workflows/security.yml`](./.github/workflows/security.yml) runs on every push/PR to `main` and weekly to block committed `.env`/DB/key/raw-data files, scan for leaked secret patterns and `NEXT_PUBLIC_` secret variables, and run `pip-audit` and `npm audit`.

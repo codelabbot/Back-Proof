@@ -45,10 +45,6 @@ export default function HealthPage() {
   }, []);
 
   async function handleReproduce() {
-    if (!token) {
-      setError("Please sign in on the Login page to rebuild non-final reports.");
-      return;
-    }
     setBusy(true);
     setError(null);
     try {
