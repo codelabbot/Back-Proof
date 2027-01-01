@@ -3,12 +3,9 @@
 from __future__ import annotations
 
 import os
-import threading
-import time
-from collections import defaultdict, deque
 from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.schemas import (
@@ -59,50 +56,9 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
-
-_AUTH_RATE_WINDOW_SECONDS = 60.0
-_AUTH_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
-_AUTH_LOCK = threading.Lock()
-_NO_STORE_PREFIXES = ("/auth/", "/workspace/", "/plan/approve", "/reproduce")
-
-
-def _reset_rate_limits() -> None:
-    """Clear in-memory auth rate limit buckets (used by unit tests)."""
-    with _AUTH_LOCK:
-        _AUTH_BUCKETS.clear()
-
-
-def _enforce_auth_rate_limit(request: Request) -> None:
-    limit = int(os.environ.get("BACKPROOF_AUTH_RATE_LIMIT", "20"))
-    if limit <= 0:
-        return
-    client_ip = request.client.host if request.client else "unknown"
-    now = time.monotonic()
-    with _AUTH_LOCK:
-        bucket = _AUTH_BUCKETS[client_ip]
-        while bucket and (now - bucket[0]) > _AUTH_RATE_WINDOW_SECONDS:
-            bucket.popleft()
-        if len(bucket) >= limit:
-            raise HTTPException(
-                status_code=429,
-                detail="Too many authentication attempts. Please wait a minute and try again.",
-            )
-        bucket.append(now)
-
-
-@app.middleware("http")
-async def add_security_headers(request: Request, call_next: Any) -> Any:
-    response = await call_next(request)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
-    if request.url.path.startswith(_NO_STORE_PREFIXES):
-        response.headers["Cache-Control"] = "no-store"
-    return response
 
 
 @app.get("/health")
@@ -185,13 +141,9 @@ def chat(req: ChatRequest) -> dict[str, Any]:
 
 
 @app.post("/plan/approve")
-def approve(
-    req: ApprovePlanRequest,
-    authorization: str | None = Header(default=None),
-) -> dict[str, Any]:
-    user = get_user_by_token(_extract_bearer(authorization))
+def approve(req: ApprovePlanRequest) -> dict[str, Any]:
     try:
-        return approve_plan_action(req.plan, approved_by=user)
+        return approve_plan_action(req.plan)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -218,8 +170,7 @@ def _require_user(authorization: str | None) -> dict[str, Any]:
 
 
 @app.post("/auth/register")
-def auth_register(req: RegisterRequest, request: Request) -> dict[str, Any]:
-    _enforce_auth_rate_limit(request)
+def auth_register(req: RegisterRequest) -> dict[str, Any]:
     try:
         return register_user(req.email, req.password, req.name)
     except ValueError as exc:
@@ -227,8 +178,7 @@ def auth_register(req: RegisterRequest, request: Request) -> dict[str, Any]:
 
 
 @app.post("/auth/login")
-def auth_login(req: LoginRequest, request: Request) -> dict[str, Any]:
-    _enforce_auth_rate_limit(request)
+def auth_login(req: LoginRequest) -> dict[str, Any]:
     try:
         return login_user(req.email, req.password)
     except PermissionError as exc:

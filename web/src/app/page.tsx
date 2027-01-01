@@ -153,7 +153,7 @@ export default function PlannerPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await api.approvePlan(plan, token);
+      const res = await api.approvePlan(plan);
       setApprovedAt(res.record.approved_at_utc);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Approval failed.");

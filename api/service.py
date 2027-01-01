@@ -237,7 +237,6 @@ def chat_action(
 def approve_plan_action(
     plan: dict[str, Any],
     *,
-    approved_by: dict[str, Any] | None = None,
     config_path: str | Path = ROOT / "config.yaml",
     approvals_path: str | Path | None = None,
 ) -> dict[str, Any]:
@@ -246,10 +245,8 @@ def approve_plan_action(
     copilot_cfg = load_copilot_config(config_path)
     target = Path(approvals_path) if approvals_path else copilot_cfg.approvals_log_jsonl
     target.parent.mkdir(parents=True, exist_ok=True)
-    record: dict[str, Any] = {
+    record = {
         "approved_at_utc": datetime.now(timezone.utc).isoformat(),
-        "approved_by_user_id": approved_by.get("id") if approved_by else None,
-        "approved_by_email": approved_by.get("email") if approved_by else None,
         "profile": plan.get("profile"),
         "budget_inr": plan.get("budget_inr"),
         "total_spend_inr": plan.get("total_spend_inr"),

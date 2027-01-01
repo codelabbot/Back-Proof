@@ -76,7 +76,7 @@ All routes are served by `api/main.py` (interactive OpenAPI schema at `http://lo
 | `POST` | `/brief/parse` | Public | Converts plain-English brief to structured JSON via guarded copilot |
 | `POST` | `/plan` | Public | Runs OR-Tools CP-SAT optimizer with visible Trend/Auditor terms |
 | `POST` | `/plan/disagreements/explain` | Public | Explains ledger disagreements using placeholder-filled prose |
-| `POST` | `/plan/approve` | Optional Bearer | Records explicit human approval in `reports/approved_plans.jsonl` (attributes user if signed in) |
+| `POST` | `/plan/approve` | Public | Records explicit human approval in `reports/approved_plans.jsonl` |
 | `POST` | `/chat` | Public | Answers "Why not this creator?" or applies constraints and re-runs planner |
 | `POST` | `/auth/register` | Public | Creates a user account (`scrypt` salted hash) and issues session token |
 | `POST` | `/auth/login` | Public | Authenticates credentials and issues session token |
